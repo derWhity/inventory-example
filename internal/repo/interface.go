@@ -6,6 +6,9 @@ import (
 	"github.com/derWhity/inventory-example/internal/models"
 )
 
+//go:generate go tool counterfeiter -generate
+
+//counterfeiter:generate -o ./mock/repo.go --fake-name Repo . Repo
 type Repo interface {
 	// CreateComputer creates a new computer instance
 	CreateComputer(newComputerData *models.Computer) error

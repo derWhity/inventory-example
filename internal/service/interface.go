@@ -2,8 +2,12 @@ package service
 
 import "github.com/derWhity/inventory-example/internal/models"
 
+//go:generate go tool counterfeiter -generate
+
 // Computer defines the computer service that performs the business logic for all operations that have to do with
 // computers in this application.
+//
+//counterfeiter:generate -o ./mock/computer.go --fake-name Computer . Computer
 type Computer interface {
 	// Create creates a new computer instance
 	Create(newComputerData *models.Computer) error
@@ -24,6 +28,8 @@ type Computer interface {
 }
 
 // The Notification service is used to send notifications to administrators
+//
+//counterfeiter:generate -o ./mock/notification.go --fake-name Notification . Notification
 type Notification interface {
 	// Send sends out a notification broadcast message to all administrators
 	Send(level, employeeAbbreviation, message string) error
