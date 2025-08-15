@@ -2,7 +2,89 @@
 
 This project is a simple example of an inventory system handling computers of a company and their assigned employees.
 
-## Assumptions
+## Running the application
+
+The easiest way to run the application is to use the provided docker-compose setup. To run it, execute the following
+command from within the project root:
+
+```shell
+docker compose up --build
+```
+
+This will build the application, start it as well as the notification service and make the HTTP API available at
+`http://localhost:3000`.
+
+To shut down the application, run the following command:
+```shell
+docker compose down
+```
+
+## Development
+
+Depending on your development environment, you can build and run the application locally or within a dev container.
+Running the dev container will automatically start the notification microservice which is then 
+reachable at `http://notifier:8080` from within the dev container.
+
+Whatever variant you choose, the commands to build and run the application are the same:
+
+### Manual build and run
+
+This application uses the standard Go toolchain. To build and run the application, run the following commands:
+
+```shell
+# Buiding the application
+CGO_ENABLED=1 go build
+
+# Running the built application
+./inventory-example
+
+# Running the unit tests
+go test ./...
+```
+
+**Attention:** \
+The application uses [SQLite](https://github.com/mattn/go-sqlite3) as database. To be able to build the SQLite driver, `CGO` needs to be enabled. 
+This is done by setting the `CGO_ENABLED` environment variable to `1`. For more information, see [here](https://github.com/mattn/go-sqlite3?tab=readme-ov-file#installation). 
+
+#### Regenerating the mock structs for testing
+
+When the interfaces are changed, mock implementations need to be regenerated. This is done by running the following
+command from within the project root:
+
+```shell
+go generate ./...
+```
+
+#### Configuration
+
+By default, the application configuration will have sane defaults. If you want to change the configuration, either 
+create a file named `config.toml` or pass environment variables to it.
+
+```toml
+# Example configuration
+listen = ":3000"                        # Listen address to use for the application
+
+[db]
+file = "file://./app.db"                # SQLite database file to use
+
+[db.migration]
+source = "file://./dbmigrations"        # Directory containing the database migration files
+
+[log]
+level = "warn"                          # Log level
+
+[webhook]
+url = "http://notifier:8080/api/notify" # Webhook to use for notifications
+
+[assigment]
+limit = 3                               # Number of computers per employee allowed before a notification is sent
+```
+
+----
+
+## Project meta
+
+### Assumptions
 
 Based on the requirements stated in the project description, I made the following assumptions and decisions:
 
@@ -60,7 +142,7 @@ Based on the requirements stated in the project description, I made the followin
   is passed to the client and in which format.
   <br/><br/>
 
-## Missing parts for production-readiness
+### Missing parts for production-readiness
 
 - **Authentication and authorization** \
   As mentioned above, based on the architecture of the whole system, access to the application should be restricted to
@@ -107,5 +189,21 @@ Based on the requirements stated in the project description, I made the followin
 - **Adding entities** \
   As mentioned above, it might make sense to create an `Employee` model to store more than the abbreviation.
   Other entities might also be needed based on further requirements.
+  <br/><br/>
 - **Remove shortcuts in error handling** \
-  Most errors are handled in the most simple way available. In order to have a more resilient software, 
+  Most errors are handled in the most simple way available. To have a more resilient software, error handling
+  should be adapted to the individual cases, prompting for more specific error types and handling them accordingly. \
+  Especially, database errors should not be forwarded to the client in most cases.
+  <br/><br/>
+- **Improving developer experience** \
+  The steps to take for building and running the application can be optimized. For example, a `Makefile` could be
+  added to simplify the build process. Depending on the used IDE, its tooling could also be utilized instead. \
+  In general, a user should be able to build and run the application without requiring any additional setup.
+  <br/><br/>
+- **Validation of configuration values** \
+  Right now, the configuration is not validated. To prevent unexpected behavior and errors, validation should be added.
+  <br/><br/>
+- **Improved logging** \
+  Logging is very basic right now. It requires a more thoroughly architectured approach.
+  To use structured logging properly, the logger could be passed though the layers via a context so that fields can be
+  added on the go.
