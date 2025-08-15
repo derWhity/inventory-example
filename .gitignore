@@ -1,0 +1,4 @@
+*.db
+inventory-example
+*.exe
+.idea
