@@ -39,5 +39,12 @@ Content-Type: application/json
   "employee": "bar"
 }
 
+### Unassign employee from computer
+POST {{baseURL}}/computers/aa-bb-cc-dd-ee-ff/assign-employee
+Content-Type: application/json
+
+{}
+
+
 ### Delete computer entry
 DELETE {{baseURL}}/computers/aa-bb-cc-dd-ee-ff
