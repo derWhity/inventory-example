@@ -5,7 +5,9 @@ RUN echo "Downloading software" && \
 
 COPY . /go/src/github.com/derWhity/inventory-example
 WORKDIR /go/src/github.com/derWhity/inventory-example
-RUN CGO_ENABLED=1 go build -o inventory
+ENV CGO_ENABLED=1
+RUN go test ./... && \
+    go build -o inventory
 
 # The final image
 FROM alpine
