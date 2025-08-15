@@ -5,7 +5,7 @@ services:
       - main
   notifier:
     image: "greenbone/exercise-admin-notification"
-    platform: linux/amd64 # There is no arm64 image yet, so running this one using emulation on a mac
+    platform: linux/amd64 # There is no arm64 image yet, so running this one using emulation on a Mac
     networks:
       - main
 networks:
