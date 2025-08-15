@@ -1,0 +1,13 @@
+services:
+  devcontainer:
+    image: "mcr.microsoft.com/devcontainers/go:latest"
+    networks:
+      - main
+  notifier:
+    image: "greenbone/exercise-admin-notification"
+    platform: linux/amd64 # There is no arm64 image yet, so running this one using emulation on a mac
+    networks:
+      - main
+networks:
+  main:
+    internal: false

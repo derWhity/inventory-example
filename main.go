@@ -72,7 +72,7 @@ func initConfig() (*viper.Viper, error) {
 	conf.SetDefault(confKeyDBFile, "./app.db")
 	conf.SetDefault(confKeyDBMigrationSource, "file://./dbmigrations")
 	conf.SetDefault(confKeyListen, ":3000")
-	conf.SetDefault(confKeyWebhookURL, "http://notifier:8000/api/notify")
+	conf.SetDefault(confKeyWebhookURL, "http://notifier:8080/api/notify")
 	conf.SetDefault(confKeyAssignmentLimit, 3)
 
 	if err := conf.ReadInConfig(); err != nil {
