@@ -3,6 +3,10 @@ services:
     build:
       dockerfile: Dockerfile
       context: .
+    environment:
+      APP_DB_FILE: /opt/data/inventory.db
+    volumes:
+      - ./docker-data:/opt/data
     ports:
       - "3000:3000"
     networks:

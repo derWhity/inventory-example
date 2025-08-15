@@ -2,3 +2,4 @@ inventory-example
 README.md
 app.db
 .devcontainer
+docker-data/
