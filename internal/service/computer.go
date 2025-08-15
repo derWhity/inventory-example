@@ -1,11 +1,7 @@
 package service
 
 import (
-	"bytes"
-	"encoding/json"
 	"fmt"
-	"io"
-	"net/http"
 
 	"github.com/derWhity/inventory-example/internal/logUtil"
 	"github.com/derWhity/inventory-example/internal/models"
@@ -13,18 +9,18 @@ import (
 	"github.com/sirupsen/logrus"
 )
 
-func NewComputerService(repo repo.Repo, notificationWebhookURL string, assignmentLimit int) Computer {
+func NewComputerService(repo repo.Repo, assignmentLimit uint, notificationSvc Notification) Computer {
 	return &computerImpl{
 		repo:            repo,
 		assignmentLimit: assignmentLimit,
-		webhookURL:      notificationWebhookURL,
+		notificationSvc: notificationSvc,
 	}
 }
 
 type computerImpl struct {
 	repo            repo.Repo
-	assignmentLimit int    // Number of computers a single employee can have assigned until a notification is sent
-	webhookURL      string // URL used for the notification
+	assignmentLimit uint // Number of computers a single employee can have assigned until a notification is sent
+	notificationSvc Notification
 }
 
 // notifyIfLimitExceeded sends out a notification to the notification webhook it the limit of computers assigned to
@@ -32,68 +28,30 @@ type computerImpl struct {
 //
 // This function logs any errors for now. A later implementation might also handle errors more graceful.
 func (impl *computerImpl) notifyIfLimitExceeded(employeeAbbreviation string) {
+	logger := logrus.WithField(logUtil.FldCategory, "limitCheck")
 	if employeeAbbreviation == "" {
 		// We do not need to notify anybody about unassigned computers
 		return
 	}
-	logger := logrus.
-		WithField(logUtil.FldCategory, "notify").
-		WithField(logUtil.FldEmployee, employeeAbbreviation)
 	num, err := impl.repo.GetNumAssignedComputers(employeeAbbreviation)
 	if err != nil {
-		logger.
-			WithError(err).
-			Warn("Failed to get number of assigned computers")
+		logger.WithError(err).
+			Error("Failed to get number of assigned computers")
 		return
 	}
 	if num > impl.assignmentLimit {
-		// Simple solution.
-		// Normally, the payload would have its own type
-		payload := map[string]string{
-			"level":                "warning",
-			"employeeAbbreviation": employeeAbbreviation,
-			"message": fmt.Sprintf(
+		if err := impl.notificationSvc.Send(
+			"warning",
+			employeeAbbreviation,
+			fmt.Sprintf(
 				"Employee %s has exceeded the limit of assigned computers: %d computers assigned out of %d allowed",
 				employeeAbbreviation,
 				num,
 				impl.assignmentLimit,
 			),
-		}
-		// Since the payload is so small, this is safe to do in-memory.
-		// For larger payloads, using json.NewEncoder() might save some resources
-		data, err := json.Marshal(payload)
-		if err != nil {
-			logger.
-				WithError(err).
-				Warn("Failed to marshal JSON payload for notification")
-			return
-		}
-		logger = logger.WithField(logUtil.FldURL, impl.webhookURL)
-		response, err := http.Post(impl.webhookURL, "application/json", bytes.NewReader(data))
-		if err != nil {
-			logger.
-				WithError(err).
-				Warn("Failed to send notification to webhook")
-			return
-		}
-		// Not sure which code the notification service responds with so assuming that everything 200ish is okay
-		if response.StatusCode < 200 || response.StatusCode >= 300 {
-			var data []byte
-			var err error
-			// Potential DOS-potential in this case when large responses are returned
-			// A more sophisticated client should handle this differently - for this example, I deem it okay for now for
-			// debugging reasons
-			if response.Header.Get("Content-Type") == "application/json" {
-				data, err = io.ReadAll(response.Body)
-				if err != nil {
-					logger.WithError(err).Warn("Failed to read response body")
-				}
-				defer response.Body.Close()
-			}
-			if len(data) > 0 {
-				logger = logger.WithField(logUtil.FldResponse, string(data))
-			}
-			logger.Warn("Failed to send notification to webhook")
+		); err != nil {
+			logger.WithError(err).
+				Error("Failed to send limit exceeded notification")
 		}
 	}
 }

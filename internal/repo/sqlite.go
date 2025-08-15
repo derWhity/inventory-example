@@ -126,8 +126,8 @@ func (repo *SQLiteRepo) AssignComputer(macAddress models.MacAddress, employeeAbb
 	return int(num), nil
 }
 
-func (repo *SQLiteRepo) GetNumAssignedComputers(employeeAbbreviation string) (int, error) {
-	var result int
+func (repo *SQLiteRepo) GetNumAssignedComputers(employeeAbbreviation string) (uint, error) {
+	var result uint
 	if err := repo.db.Get(&result, queryNumAssignedComputers, employeeAbbreviation); err != nil {
 		return 0, fmt.Errorf("failed to get number of assigned computers: %w", err)
 	}

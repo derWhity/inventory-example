@@ -27,7 +27,7 @@ type Repo interface {
 	// GetNumAssignedComputers returns the number of computers assigned to a given employee abbreviation
 	//
 	// Using an empty string will return the number of unassigned computers
-	GetNumAssignedComputers(employeeAbbreviation string) (int, error)
+	GetNumAssignedComputers(employeeAbbreviation string) (uint, error)
 }
 
 // ErrNotExist is returned by the repo if the requested entity does not exist on an operation

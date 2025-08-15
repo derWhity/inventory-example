@@ -41,7 +41,8 @@ func main() {
 	repository, err := initRepo(conf)
 	dieOnError(err, "Failed to initialize repository")
 
-	computerService := initServices(repository, conf)
+	computerService, err := initServices(repository, conf)
+	dieOnError(err, "Failed to initialize services")
 
 	tp, err := initTransport(computerService)
 	dieOnError(err, "Failed to initialize transport")
@@ -101,12 +102,18 @@ func initRepo(conf *viper.Viper) (repo.Repo, error) {
 	return repo.NewSQLiteRepo(conf.GetString(confKeyDBFile), conf.GetString(confKeyDBMigrationSource))
 }
 
-func initServices(repository repo.Repo, conf *viper.Viper) service.Computer {
-	return service.NewComputerService(
+func initServices(repository repo.Repo, conf *viper.Viper) (service.Computer, error) {
+	notificationSvc, err := service.NewWebhookNotificationService(conf.GetString(confKeyWebhookURL))
+	if err != nil {
+		return nil, err
+	}
+	computerSvc := service.NewComputerService(
 		repository,
-		conf.GetString(confKeyWebhookURL),
-		conf.GetInt(confKeyAssignmentLimit),
+		conf.GetUint(confKeyAssignmentLimit),
+		notificationSvc,
 	)
+
+	return computerSvc, nil
 }
 
 func initTransport(computerService service.Computer) (transport.HTTPTransport, error) {

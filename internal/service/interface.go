@@ -22,3 +22,9 @@ type Computer interface {
 	// Assigning "" abbreviation removes the employee-computer assignment
 	AssignToEmployee(macAddress models.MacAddress, employeeAbbreviation string) error
 }
+
+// The Notification service is used to send notifications to administrators
+type Notification interface {
+	// Send sends out a notification broadcast message to all administrators
+	Send(level, employeeAbbreviation, message string) error
+}
