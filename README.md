@@ -21,15 +21,12 @@ docker compose down
 
 ## Development
 
-Depending on your development environment, you can build and run the application locally or within a dev container.
+Depending on your development environment, you can build and run the application locally or within a [dev container](https://containers.dev/).
 Running the dev container will automatically start the notification microservice which is then 
-reachable at `http://notifier:8080` from within the dev container.
+reachable at `http://notifier:8080` from within. When not using dev containers, the notification service needs to be 
+started manually.
 
 Whatever variant you choose, the commands to build and run the application are the same:
-
-### Manual build and run
-
-This application uses the standard Go toolchain. To build and run the application, run the following commands:
 
 ```shell
 # Buiding the application
