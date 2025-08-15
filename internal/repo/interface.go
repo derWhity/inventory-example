@@ -22,7 +22,12 @@ type Repo interface {
 	DeleteComputer(macAddress models.MacAddress) error
 	// AssignComputer assigns the computer with the given mac address to the employee identified by its abbreviation
 	// Assigning "" abbreviation removes the employee-computer assignment
-	AssignComputer(macAddress models.MacAddress, employeeAbbreviation string) error
+	// Returns the number of changed rows to signify if a change has been done
+	AssignComputer(macAddress models.MacAddress, employeeAbbreviation string) (int, error)
+	// GetNumAssignedComputers returns the number of computers assigned to a given employee abbreviation
+	//
+	// Using an empty string will return the number of unassigned computers
+	GetNumAssignedComputers(employeeAbbreviation string) (int, error)
 }
 
 // ErrNotExist is returned by the repo if the requested entity does not exist on an operation

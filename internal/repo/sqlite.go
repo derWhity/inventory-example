@@ -2,16 +2,16 @@ package repo
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 
 	"github.com/derWhity/inventory-example/internal/models"
 	"github.com/jmoiron/sqlx"
 	_ "github.com/mattn/go-sqlite3"
+	"github.com/sirupsen/logrus"
 )
 
 const (
-	migrationsTableName = "migrations"
-
 	queryCreateComputer = `INSERT INTO 
     computers (mac_address, name, ip_address, employee_abbreviation, description) 
 VALUES (?, ?, ?, ?, ?)`
@@ -27,6 +27,8 @@ WHERE mac_address = ?`
 	queryDeleteComputer = `DELETE FROM computers WHERE mac_address = ?`
 
 	queryAssignEmployee = `UPDATE COMPUTERS SET employee_abbreviation = ? WHERE mac_address = ?`
+
+	queryNumAssignedComputers = `SELECT COUNT(*) FROM computers WHERE employee_abbreviation = ?`
 )
 
 type SQLiteRepo struct {
@@ -60,6 +62,9 @@ func (repo *SQLiteRepo) GetComputerByMAC(macAddress models.MacAddress) (*models.
 	var result = models.Computer{}
 	query := queryBaseGetComputer + " WHERE mac_address=?"
 	if err := repo.db.Get(&result, query, macAddress); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil
+		}
 		return nil, fmt.Errorf("failed to get computer by mac address: %w", err)
 	}
 	return &result, nil
@@ -67,12 +72,13 @@ func (repo *SQLiteRepo) GetComputerByMAC(macAddress models.MacAddress) (*models.
 
 func (repo *SQLiteRepo) ListComputers(employeeAbbreviation *string) ([]*models.Computer, error) {
 	query := queryBaseGetComputer
-	params := make([]interface{}, 1)
+	params := make([]interface{}, 0)
 	if employeeAbbreviation != nil {
 		params = append(params, *employeeAbbreviation)
-		query += "WHERE employee_abbreviation=?"
+		query += " WHERE employee_abbreviation=?"
 	}
-	var result []*models.Computer
+	logrus.WithField("params", params).Debug(query)
+	result := make([]*models.Computer, 0)
 	if err := repo.db.Select(&result, query, params...); err != nil {
 		return nil, fmt.Errorf("failed to get computer list: %w", err)
 	}
@@ -80,7 +86,7 @@ func (repo *SQLiteRepo) ListComputers(employeeAbbreviation *string) ([]*models.C
 }
 
 func (repo *SQLiteRepo) UpdateComputer(macAddress models.MacAddress, newComputerData *models.Computer) error {
-	result, err := repo.db.Exec(queryUpdateComputer,
+	_, err := repo.db.Exec(queryUpdateComputer,
 		newComputerData.MacAddress,
 		newComputerData.Name,
 		newComputerData.IPAddress,
@@ -90,7 +96,7 @@ func (repo *SQLiteRepo) UpdateComputer(macAddress models.MacAddress, newComputer
 	if err != nil {
 		return fmt.Errorf("failed to update computer with MAC address '%s': %w", macAddress, err)
 	}
-	return handleUnchangedData(result)
+	return nil
 }
 
 func (repo *SQLiteRepo) DeleteComputer(macAddress models.MacAddress) error {
@@ -98,19 +104,7 @@ func (repo *SQLiteRepo) DeleteComputer(macAddress models.MacAddress) error {
 	if err != nil {
 		return fmt.Errorf("failed to delete computer: %w", err)
 	}
-	return handleUnchangedData(result)
-}
-
-func (repo *SQLiteRepo) AssignComputer(macAddress models.MacAddress, employeeAbbreviation string) error {
-	result, err := repo.db.Exec(queryAssignEmployee, employeeAbbreviation, macAddress)
-	if err != nil {
-		return fmt.Errorf("failed to assign computer: %w", err)
-	}
-	return handleUnchangedData(result)
-}
-
-func handleUnchangedData(result sql.Result) error {
-	if num, err := result.RowsAffected(); err != nil {
+	if num, err := result.RowsAffected(); err == nil {
 		if num == 0 {
 			return ErrNotExist
 		}
@@ -118,4 +112,24 @@ func handleUnchangedData(result sql.Result) error {
 		return fmt.Errorf("failed to check for updated rows: %w", err)
 	}
 	return nil
+}
+
+func (repo *SQLiteRepo) AssignComputer(macAddress models.MacAddress, employeeAbbreviation string) (int, error) {
+	result, err := repo.db.Exec(queryAssignEmployee, employeeAbbreviation, macAddress)
+	if err != nil {
+		return 0, fmt.Errorf("failed to assign computer: %w", err)
+	}
+	num, err := result.RowsAffected()
+	if err != nil {
+		return 0, fmt.Errorf("failed to check for updated rows: %w", err)
+	}
+	return int(num), nil
+}
+
+func (repo *SQLiteRepo) GetNumAssignedComputers(employeeAbbreviation string) (int, error) {
+	var result int
+	if err := repo.db.Get(&result, queryNumAssignedComputers, employeeAbbreviation); err != nil {
+		return 0, fmt.Errorf("failed to get number of assigned computers: %w", err)
+	}
+	return result, nil
 }

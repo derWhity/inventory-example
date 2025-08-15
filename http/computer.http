@@ -1,0 +1,43 @@
+### Get a list of all computers
+GET {{baseURL}}/computers
+
+### Get list of computers for a specific employee
+GET {{baseURL}}/computers?employee=foo
+
+### Get a specific computer by MAC address
+GET {{baseURL}}/computers/aa-bb-cc-dd-ee-ff
+
+### Create a computer
+POST {{baseURL}}/computers
+Content-Type: application/json
+
+{
+  "macAddress": "aa:bb:cc:dd:ee:ff",
+  "name": "Some Foo",
+  "ipAddress": "2001:0db8::ff00:0042:8329",
+  "employeeAbbreviation": "foo",
+  "description": "Some test computer"
+}
+
+### Update a computer
+PUT {{baseURL}}/computers/aa-bb-cc-dd-ee-ff
+Content-Type: application/json
+
+{
+  "macAddress": "aa:bb:cc:dd:ee:00",
+  "name": "Some Foo Updated",
+  "ipAddress": "192.168.111.222",
+  "employeeAbbreviation": "foo",
+  "description": "Some test computer in its updated form"
+}
+
+### Assign new employee to existing computer
+POST {{baseURL}}/computers/aa-bb-cc-dd-ee-ff/assign-employee
+Content-Type: application/json
+
+{
+  "employee": "bar"
+}
+
+### Delete computer entry
+DELETE {{baseURL}}/computers/aa-bb-cc-dd-ee-ff

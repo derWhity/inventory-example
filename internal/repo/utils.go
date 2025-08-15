@@ -11,6 +11,8 @@ import (
 	"github.com/sirupsen/logrus"
 )
 
+const migrationsTableName = "migrations"
+
 // performMigration is a helper function to migrate the database up to its most recent version
 func performMigration(db *sql.DB, source string) error {
 	if source == "" {

@@ -88,12 +88,24 @@ Based on the requirements stated in the project description, I made the followin
   <br/><br/>
 - **Refactoring** \
   I assumed a project structure based on my experiences while not going too overboard with complexity.
-  Based on the coding standards of the company, the project might need to be adapted.
-  <br/><br/>
+  Based on the coding standards of the company, the project might need to be adapted. \
+  In addition, the API might also require some refactoring:
+  - A `PATCH /api/computer/{id}` might make sense for updating only a subset of properties.
+    This would make the separate employee assignment endpoint obsolete.
+  - A healthcheck endpoint might also make sense, since it can be instrumentalized inside an OCI image to report
+    back the container's health status to the container engine.
+    <br/><br/>
 - **Testing** \
   Additional unit- and integration tests should be added for the project to have a full test-suite.
+  The current implementation only implements a subset of tests. These tests are either explanatory for other tests to
+  implement or are the result of sections in the code developed via TDD (e.g, `macAddress_test.go`)
   <br/><br/>
 - **Pagination** \
   For the sake of simplicity, pagination was omitted in the `ListComputers` endpoint. For larger datasets, it makes 
   sense to add it, though.
   <br/><br/>
+- **Adding entities** \
+  As mentioned above, it might make sense to create an `Employee` model to store more than the abbreviation.
+  Other entities might also be needed based on further requirements.
+- **Remove shortcuts in error handling** \
+  Most errors are handled in the most simple way available. In order to have a more resilient software, 

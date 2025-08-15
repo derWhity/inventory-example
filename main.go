@@ -7,6 +7,8 @@ import (
 
 	"github.com/derWhity/inventory-example/internal/repo"
 	"github.com/derWhity/inventory-example/internal/service"
+	"github.com/derWhity/inventory-example/internal/transport"
+	"github.com/gin-gonic/gin"
 	"github.com/sirupsen/logrus"
 	"github.com/spf13/viper"
 )
@@ -18,6 +20,8 @@ const (
 	confKeyDBFile            = "db.file"
 	confKeyDBMigrationSource = "db.migration.source"
 	confKeyListen            = "listen"
+	confKeyWebhookURL        = "webhook.url"
+	confKeyAssignmentLimit   = "assignment.limit"
 )
 
 var levelMap = map[string]logrus.Level{
@@ -37,10 +41,12 @@ func main() {
 	repository, err := initRepo(conf)
 	dieOnError(err, "Failed to initialize repository")
 
-	computerService, err := initServices(repository)
-	dieOnError(err, "Failed to initialize computer service")
+	computerService := initServices(repository, conf)
 
-	dieOnError(initTransport(computerService), "Failed to initialize transport")
+	tp, err := initTransport(computerService)
+	dieOnError(err, "Failed to initialize transport")
+
+	dieOnError(tp.Run(conf.GetString(confKeyListen)), "Failed to start HTTP transport")
 }
 
 func dieOnError(err error, msg string) {
@@ -61,10 +67,12 @@ func initConfig() (*viper.Viper, error) {
 	conf.AutomaticEnv()
 
 	// Set the defaults for our application so that in theory no config file is needed
-	conf.SetDefault(confKeyLogLevel, "warn")
+	conf.SetDefault(confKeyLogLevel, "debug")
 	conf.SetDefault(confKeyDBFile, "./app.db")
 	conf.SetDefault(confKeyDBMigrationSource, "file://./dbmigrations")
 	conf.SetDefault(confKeyListen, ":3000")
+	conf.SetDefault(confKeyWebhookURL, "http://notifier:8000/api/notify")
+	conf.SetDefault(confKeyAssignmentLimit, 3)
 
 	if err := conf.ReadInConfig(); err != nil {
 		if strings.Contains(err.Error(), "Config File \"config\" Not Found in") {
@@ -82,6 +90,10 @@ func initLogger(conf *viper.Viper) error {
 		return fmt.Errorf("unknown log level %#v", conf.GetString(confKeyLogLevel))
 	}
 	logrus.SetLevel(newLevel)
+	// special handling for Gin
+	if newLevel != logrus.DebugLevel {
+		gin.SetMode(gin.ReleaseMode)
+	}
 	return nil
 }
 
@@ -89,10 +101,14 @@ func initRepo(conf *viper.Viper) (repo.Repo, error) {
 	return repo.NewSQLiteRepo(conf.GetString(confKeyDBFile), conf.GetString(confKeyDBMigrationSource))
 }
 
-func initServices(repository repo.Repo) (service.Computer, error) {
-	return nil, nil
+func initServices(repository repo.Repo, conf *viper.Viper) service.Computer {
+	return service.NewComputerService(
+		repository,
+		conf.GetString(confKeyWebhookURL),
+		conf.GetInt(confKeyAssignmentLimit),
+	)
 }
 
-func initTransport(computerService service.Computer) error {
-	return nil
+func initTransport(computerService service.Computer) (transport.HTTPTransport, error) {
+	return transport.NewHTTPTransport(computerService)
 }
