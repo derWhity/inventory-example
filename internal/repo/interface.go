@@ -1,19 +1,31 @@
 package repo
 
-import "github.com/derWhity/inventory-example/internal/models"
+import (
+	"fmt"
+
+	"github.com/derWhity/inventory-example/internal/models"
+)
 
 type Repo interface {
 	// CreateComputer creates a new computer instance
 	CreateComputer(newComputerData *models.Computer) error
 	// GetComputerByMAC loads the computer having the given MAC address
-	GetComputerByMAC(macAddress string) (*models.Computer, error)
+	GetComputerByMAC(macAddress models.MacAddress) (*models.Computer, error)
 	// ListComputers lists the computers in the database, optionally filtered by employee abbreviation
-	ListComputers(employeeAbbreviation string) ([]*models.Computer, error)
+	//
+	// Setting the abbreviation to nil will return all computers. Setting it to any string will only return the
+	// computers that are assigned to the employee having the given abbreviation (or unassigned computers for "").
+	ListComputers(employeeAbbreviation *string) ([]*models.Computer, error)
 	// UpdateComputer updates the computer with the given MAC address with data provided
-	UpdateComputer(macAddress string, newComputerData *models.Computer) error
+	UpdateComputer(macAddress models.MacAddress, newComputerData *models.Computer) error
 	// DeleteComputer removes the computer with the given MAC address from the database
-	DeleteComputer(macAddress string) error
+	DeleteComputer(macAddress models.MacAddress) error
 	// AssignComputer assigns the computer with the given mac address to the employee identified by its abbreviation
-	// Assigning a nil abbreviation removes the employee-computer assignment
-	AssignComputer(macAddress string, employeeAbbreviation *string) error
+	// Assigning "" abbreviation removes the employee-computer assignment
+	AssignComputer(macAddress models.MacAddress, employeeAbbreviation string) error
 }
+
+// ErrNotExist is returned by the repo if the requested entity does not exist on an operation
+//
+// Any operation that returns the entity or a list of entities will just return nil or an empty list instead
+var ErrNotExist = fmt.Errorf("the entity does not exist")

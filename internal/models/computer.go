@@ -1,12 +1,14 @@
 package models
 
-import "net"
+import (
+	"net"
+)
 
 type Computer struct {
 	// Mac address of the computer, doubling as unique identifier
-	MacAddress           string `json:"macAddress"`
-	Name                 string `json:"name"`
-	IPAddress            net.IP `json:"ipAddress"`
-	EmployeeAbbreviation string `json:"employeeAbbreviation"`
-	Description          string `json:"description"`
+	MacAddress           MacAddress `json:"macAddress" db:"mac_address" binding:"required"`
+	Name                 string     `json:"name" db:"name" binding:"required"`
+	IPAddress            net.IP     `json:"ipAddress" db:"ip_address" binding:"required"`
+	EmployeeAbbreviation string     `json:"employeeAbbreviation" db:"employee_abbreviation"`
+	Description          string     `json:"description" db:"description"`
 }
